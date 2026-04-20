@@ -37,7 +37,9 @@ class DeviceManager:
             )
         else:
             stage = VendorStageController(
-                connection_params=dict(config.devices.stage.connection_params)
+                connection_params=config.devices.stage.connection_params.model_dump(
+                    mode="python"
+                )
             )
 
         if config.devices.raman.mock:

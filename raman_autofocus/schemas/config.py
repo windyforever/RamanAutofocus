@@ -30,6 +30,20 @@ class AxisLimits(BaseModel):
         return self
 
 
+class TangoStageConnectionParams(BaseModel):
+    """Structured connection parameters for a TANGO-controlled stage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dll_path: str | None = None
+    interface_type: int = 1
+    com_name: str | None = None
+    baud_rate: int = Field(default=57600, ge=1)
+    axis: int = Field(default=3, ge=1, le=4)
+    show_protocol: bool = False
+    move_timeout_ms: int = Field(default=10000, ge=0)
+
+
 class StageSettings(BaseModel):
     """Stage driver and motion settings."""
 
@@ -37,7 +51,9 @@ class StageSettings(BaseModel):
 
     mock: bool = True
     settle_time_ms: int = Field(default=100, ge=0)
-    connection_params: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    connection_params: TangoStageConnectionParams = Field(
+        default_factory=TangoStageConnectionParams
+    )
     limits: AxisLimits = Field(default_factory=AxisLimits)
 
 

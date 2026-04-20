@@ -128,6 +128,34 @@ Not mapped yet because hardware details still need confirmation:
 
 For the first real hardware bring-up, we should start with `connect`, `get_position`, `move_absolute`, `stop`, and `set_limits`, then only add calibration once the stage wiring and reference-switch behavior are confirmed.
 
+## Recommended TANGO Config Shape
+
+The stage config now supports a structured TANGO section under `devices.stage.connection_params`:
+
+```yaml
+devices:
+  stage:
+    mock: false
+    connection_params:
+      dll_path: "C:/Vendor/Tango_DLL.dll"
+      interface_type: 1
+      com_name: "COM5"
+      baud_rate: 57600
+      axis: 3
+      show_protocol: false
+      move_timeout_ms: 10000
+```
+
+Meaning of the fields:
+
+- `dll_path`: path to `Tango_DLL.dll`
+- `interface_type`: use `1` for explicit COM-port connection
+- `com_name`: serial port such as `COM5`
+- `baud_rate`: controller baud rate, usually `57600` for RS232 workflows in the vendor docs
+- `axis`: which controller axis maps to autofocus Z, from `1` to `4`
+- `show_protocol`: whether to show the vendor protocol/debug window
+- `move_timeout_ms`: timeout passed to `WaitForAxisStop`
+
 ## Recommended Integration Workflow
 
 1. Implement the vendor adapter methods in the template files.

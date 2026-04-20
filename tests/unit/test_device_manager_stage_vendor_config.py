@@ -26,3 +26,4 @@ def test_device_manager_passes_stage_connection_params_to_vendor_adapter() -> No
     assert isinstance(manager.stage, VendorStageController)
     assert manager.stage._connection_params["com_name"] == "COM7"
     assert manager.stage._connection_params["dll_path"] == "C:/Vendor/Tango_DLL.dll"
+    assert manager.stage._connection_params["axis"] == 3

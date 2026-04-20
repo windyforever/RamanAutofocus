@@ -99,3 +99,23 @@ pytest -q
 - [ARCHITECTURE.md](<c:\XJTU\自动对焦\ARCHITECTURE.md:1>)
 - [API_REFERENCE.md](<c:\XJTU\自动对焦\API_REFERENCE.md:1>)
 - [HARDWARE_INTEGRATION.md](<c:\XJTU\自动对焦\HARDWARE_INTEGRATION.md:1>)
+
+## TANGO Stage Notes
+
+To prepare for a real TANGO-controlled stage, update `config/defaults.yaml` like this:
+
+```yaml
+devices:
+  stage:
+    mock: false
+    connection_params:
+      dll_path: "C:/Vendor/Tango_DLL.dll"
+      interface_type: 1
+      com_name: "COM5"
+      baud_rate: 57600
+      axis: 3
+      show_protocol: false
+      move_timeout_ms: 10000
+```
+
+Current real-stage scaffold supports connection, Z readback, absolute/relative move, stop, software limits, and status. Homing/calibration still needs confirmation of your actual limit-switch setup before we wire it in.

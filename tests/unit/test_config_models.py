@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from raman_autofocus.schemas.config import AppConfig
 
 
@@ -37,6 +39,24 @@ def test_app_config_allows_nested_overrides() -> None:
     )
 
     assert config.devices.stage.mock is False
-    assert config.devices.stage.connection_params["dll_path"] == "C:/Vendor/Tango_DLL.dll"
+    assert config.devices.stage.connection_params.dll_path == "C:/Vendor/Tango_DLL.dll"
+    assert config.devices.stage.connection_params.axis == 3
     assert config.devices.stage.limits.lower == -2.0
     assert config.autofocus.scan.step_size == 0.2
+
+
+def test_stage_connection_params_validate_axis_range() -> None:
+    with pytest.raises(ValueError):
+        AppConfig.model_validate(
+            {
+                "devices": {
+                    "stage": {
+                        "mock": False,
+                        "connection_params": {
+                            "dll_path": "C:/Vendor/Tango_DLL.dll",
+                            "axis": 5,
+                        },
+                    }
+                }
+            }
+        )

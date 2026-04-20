@@ -7,6 +7,14 @@ devices:
   stage:
     mock: true
     settle_time_ms: 100
+    connection_params:
+      dll_path:
+      interface_type: 1
+      com_name:
+      baud_rate: 57600
+      axis: 3
+      show_protocol: false
+      move_timeout_ms: 10000
     limits:
       lower: -10.0
       upper: 10.0
