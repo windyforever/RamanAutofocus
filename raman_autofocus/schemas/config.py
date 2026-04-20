@@ -97,6 +97,7 @@ class PreprocessingSettings(BaseModel):
     crop_max: float | None = None
     savgol_window_length: int | None = None
     savgol_polyorder: int | None = None
+    baseline_correction: bool = False
     normalize: bool = False
 
 

@@ -30,8 +30,8 @@ Thumbs.db
 .DS_Store
 
 # Local runtime artifacts
-logs/
-data/
-storage/
+/logs/
+/data/
+/storage/
 *.log
 pytest-cache-files-*/
