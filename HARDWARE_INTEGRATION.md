@@ -156,6 +156,22 @@ Meaning of the fields:
 - `show_protocol`: whether to show the vendor protocol/debug window
 - `move_timeout_ms`: timeout passed to `WaitForAxisStop`
 
+## First Bring-Up Checklist
+
+Before attempting the first live move:
+
+1. Confirm the configured `dll_path` exists on the target Windows machine.
+2. Confirm the controller is reachable on the configured `com_name`, or switch to the vendor-supported auto-connect mode only if you know that is safe for your setup.
+3. Confirm `axis` really maps to autofocus Z.
+4. Set narrow software limits for the first session.
+5. Test in this order:
+   - connect
+   - read current position
+   - perform a very small relative move
+   - stop
+   - read position again
+6. Do not enable homing/calibration until limit-switch behavior is verified on the actual stage.
+
 ## Recommended Integration Workflow
 
 1. Implement the vendor adapter methods in the template files.

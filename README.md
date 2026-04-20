@@ -119,3 +119,10 @@ devices:
 ```
 
 Current real-stage scaffold supports connection, Z readback, absolute/relative move, stop, software limits, and status. Homing/calibration still needs confirmation of your actual limit-switch setup before we wire it in.
+
+Before first real TANGO bring-up, confirm:
+
+- `dll_path` points to an existing `Tango_DLL.dll`
+- `com_name` matches the controller COM port when `interface_type: 1`
+- `axis` matches the physical Z axis, from `1` to `4`
+- software limits are conservative for the first motion test
