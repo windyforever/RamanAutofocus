@@ -1,18 +1,12 @@
 # Raman Autofocus
 
-基于拉曼信号本身的自动对焦后端项目。
+Engineering-oriented Python backend for Raman-signal-based autofocus.
 
-当前已完成阶段 1-2：
+Current progress:
 
-- 工程化目录结构
-- 配置模型与 YAML 加载
-- 设备抽象接口、mock 设备、真机模板骨架
-- 最小 FastAPI 运行入口
-- 自动对焦核心引擎
-- 光谱预处理流水线
-- 可插拔焦点评价指标
-- 单次粗扫与粗到细两阶段扫描
-- 结果文件落盘与 mock 自动对焦示例
+- Stage 1: project scaffold, device abstractions, mock hardware, config models
+- Stage 2: autofocus core, preprocessing, focus metrics, scan persistence
+- Stage 3: FastAPI REST API, WebSocket status push, background autofocus tasks, Python SDK
 
 ## Quick Start
 
@@ -21,32 +15,69 @@ python -m pip install -e .[dev]
 uvicorn raman_autofocus.main:app --reload
 ```
 
-访问：
+Server defaults to `http://127.0.0.1:8000`.
+
+## Main Endpoints
 
 - `GET /health`
+- `POST /devices/connect`
+- `POST /devices/disconnect`
 - `GET /devices/status`
+- `GET /stage/position`
+- `POST /stage/move`
+- `POST /raman/acquire`
+- `POST /autofocus/start`
+- `POST /autofocus/stop`
+- `GET /autofocus/status`
+- `GET /autofocus/result`
+- `GET /autofocus/history`
+- `GET /config`
+- `POST /config`
+- `WS /ws/status`
 
-## Mock Example
+## Mock Examples
 
-```python
-import asyncio
+Device bootstrap:
 
-from raman_autofocus.schemas.config import AppConfig
-from raman_autofocus.services.device_manager import DeviceManager
-
-
-async def main() -> None:
-    manager = DeviceManager.from_config(AppConfig())
-    await manager.connect_all()
-    print(await manager.get_device_status())
-    await manager.disconnect_all()
-
-
-asyncio.run(main())
+```bash
+python -m raman_autofocus.examples.mock_bootstrap
 ```
 
-## Mock Autofocus Run
+Autofocus run:
 
 ```bash
 python -m raman_autofocus.examples.mock_autofocus_run
+```
+
+## SDK Example
+
+```python
+from raman_autofocus.sdk.client import RamanAutofocusClient
+
+client = RamanAutofocusClient(base_url="http://127.0.0.1:8000")
+task = client.start_autofocus(
+    {
+        "mode": "coarse_to_fine",
+        "scan": {
+            "z_start": -1.0,
+            "z_end": 1.0,
+            "coarse_step_size": 0.5,
+            "fine_step_size": 0.1,
+            "settle_time_ms": 0,
+        },
+        "acquisition": {"integration_time_ms": 1, "average_count": 1},
+        "metric": {"name": "total_intensity"},
+    }
+)
+
+status = client.get_autofocus_status()
+if status["state"] == "completed":
+    result = client.get_autofocus_result()
+    print(result["best_z"])
+```
+
+## Test
+
+```bash
+pytest -q
 ```
