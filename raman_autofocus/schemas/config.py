@@ -37,6 +37,7 @@ class StageSettings(BaseModel):
 
     mock: bool = True
     settle_time_ms: int = Field(default=100, ge=0)
+    connection_params: dict[str, str | int | float | bool] = Field(default_factory=dict)
     limits: AxisLimits = Field(default_factory=AxisLimits)
 
 

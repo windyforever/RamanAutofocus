@@ -18,6 +18,11 @@ def test_app_config_allows_nested_overrides() -> None:
             "devices": {
                 "stage": {
                     "mock": False,
+                    "connection_params": {
+                        "dll_path": "C:/Vendor/Tango_DLL.dll",
+                        "com_name": "COM5",
+                        "axis": 3,
+                    },
                     "limits": {"lower": -2.0, "upper": 2.0},
                 }
             },
@@ -32,5 +37,6 @@ def test_app_config_allows_nested_overrides() -> None:
     )
 
     assert config.devices.stage.mock is False
+    assert config.devices.stage.connection_params["dll_path"] == "C:/Vendor/Tango_DLL.dll"
     assert config.devices.stage.limits.lower == -2.0
     assert config.autofocus.scan.step_size == 0.2

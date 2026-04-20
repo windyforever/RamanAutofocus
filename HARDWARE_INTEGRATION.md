@@ -102,6 +102,32 @@ If a vendor library is synchronous or blocking:
 - wrap blocking calls using thread offloading when needed
 - do not move blocking vendor logic into FastAPI routes
 
+## Current TANGO Mapping
+
+Based on `TANGO_DLL_Documentation_EN_171019.pdf`, the current stage adapter mapping is:
+
+- `connect()` -> `LSX_CreateLSID`, `LSX_ConnectSimple`
+- `disconnect()` -> `LSX_Disconnect`, `LSX_FreeLSID`
+- `get_position()` -> `LSX_GetPosSingleAxis`
+- `move_absolute(z)` -> `LSX_MoveAbsSingleAxis`
+- `move_relative(dz)` -> `LSX_MoveRelSingleAxis`
+- `stop()` -> `LSX_StopAxes`
+- `is_busy()` -> `LSX_GetStatusAxis`
+- `set_limits(lower, upper)` -> `LSX_SetLimit`, `LSX_SetLimitControl`
+- `get_status()` -> `LSX_GetStatus`, `LSX_GetStatusAxis`, `LSX_GetError`
+
+Not mapped yet because hardware details still need confirmation:
+
+- `home()` / calibration strategy
+  - likely `LSX_Calibrate` or `LSX_CalibrateEx`
+  - requires confirmation of limit-switch wiring and safe homing behavior
+- advanced controller configuration
+  - `SetPitch`, `SetGear`, `SetDimensions`, `SetActiveAxes`, `SetAxisDirection`
+- switch polarity and switch activation setup
+  - `SetSwitchActive`, `SetSwitchPolarity`
+
+For the first real hardware bring-up, we should start with `connect`, `get_position`, `move_absolute`, `stop`, and `set_limits`, then only add calibration once the stage wiring and reference-switch behavior are confirmed.
+
 ## Recommended Integration Workflow
 
 1. Implement the vendor adapter methods in the template files.

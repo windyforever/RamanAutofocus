@@ -36,7 +36,9 @@ class DeviceManager:
                 upper_limit=config.devices.stage.limits.upper,
             )
         else:
-            stage = VendorStageController()
+            stage = VendorStageController(
+                connection_params=dict(config.devices.stage.connection_params)
+            )
 
         if config.devices.raman.mock:
             raman: RamanAcquisitionDevice = MockRamanAcquisitionDevice(
