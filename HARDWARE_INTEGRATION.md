@@ -1,0 +1,124 @@
+# Hardware Integration
+
+This project already separates real hardware integration from autofocus business logic. When you provide vendor documentation, the goal is to fill in adapter templates instead of rewriting the core system.
+
+## Where To Integrate
+
+### Stage
+
+Use:
+
+- [stage_template.py](<c:\XJTU\自动对焦\raman_autofocus\devices\hardware\stage_template.py:1>)
+- [interfaces.py](<c:\XJTU\自动对焦\raman_autofocus\devices\interfaces.py:1>)
+
+The real stage adapter must implement:
+
+- `connect()`
+- `disconnect()`
+- `home()`
+- `get_position()`
+- `move_absolute(z)`
+- `move_relative(dz)`
+- `stop()`
+- `is_busy()`
+- `set_limits(lower, upper)`
+- `get_status()`
+
+### Raman Device
+
+Use:
+
+- [raman_template.py](<c:\XJTU\自动对焦\raman_autofocus\devices\hardware\raman_template.py:1>)
+- [interfaces.py](<c:\XJTU\自动对焦\raman_autofocus\devices\interfaces.py:1>)
+
+The real Raman adapter must implement:
+
+- `connect()`
+- `disconnect()`
+- `configure_acquisition(integration_time_ms, average_count)`
+- `acquire_spectrum(z_position=None)`
+- `acquire_average(n, z_position=None)`
+- `start_stream()`
+- `stop()`
+- `get_status()`
+
+## How To Map Vendor Documentation
+
+### Step 1: Extract the device lifecycle calls
+
+From vendor docs, identify:
+
+- library initialization
+- device enumeration
+- connection/open handle calls
+- close/dispose calls
+- status query calls
+
+Map those into `connect`, `disconnect`, and `get_status`.
+
+### Step 2: Extract motion or acquisition primitives
+
+For the stage:
+
+- absolute move command
+- relative move command
+- current position readback
+- busy/ready polling
+- stop command
+- limit configuration support, if any
+
+For the Raman device:
+
+- integration/exposure configuration
+- acquisition trigger
+- spectrum axis retrieval
+- raw intensity retrieval
+- acquisition averaging support, if vendor provides it
+
+### Step 3: Normalize outputs
+
+The rest of the system expects:
+
+- stage positions as `float`
+- spectral axis as `numpy.ndarray`
+- spectral intensity as `numpy.ndarray`
+- device status as plain dictionaries
+
+Do conversion inside the adapter so the rest of the app stays vendor-neutral.
+
+### Step 4: Keep safety checks in both places
+
+Even if the real stage has hardware limits, keep software limit checks active in config and service layers. That gives:
+
+- early rejection in API calls
+- safer mock/real parity
+- clearer logs during failures
+
+### Step 5: Preserve async-friendly boundaries
+
+If a vendor library is synchronous or blocking:
+
+- keep the adapter API `async`
+- wrap blocking calls using thread offloading when needed
+- do not move blocking vendor logic into FastAPI routes
+
+## Recommended Integration Workflow
+
+1. Implement the vendor adapter methods in the template files.
+2. Add a small adapter-specific test using vendor stubs or a simulator if available.
+3. Switch config from `mock: true` to `mock: false`.
+4. Verify `POST /devices/connect`, `GET /devices/status`, `GET /stage/position`, and `POST /raman/acquire`.
+5. Run a narrow autofocus scan before attempting larger ranges.
+
+## What To Provide Next
+
+To finish real hardware integration cleanly, provide:
+
+- stage API docs path or command reference
+- Raman device API docs path or SDK examples
+- connection parameters required by each device
+- expected spectrum format
+- target Raman peak windows for scoring
+- any mechanical safety constraints for Z travel
+
+Once those are available, the next implementation step is to replace the `NotImplementedError` sections in the hardware templates and add vendor-specific tests.

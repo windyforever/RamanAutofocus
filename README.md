@@ -1,23 +1,47 @@
 # Raman Autofocus
 
-Engineering-oriented Python backend for Raman-signal-based autofocus.
+`Raman Autofocus` is a Python backend project for autofocus driven by Raman spectra instead of image sharpness. It is designed as an engineering-ready system that can run in mock mode today and accept real stage and Raman hardware adapters later.
 
-Current progress:
+## Current Scope
 
-- Stage 1: project scaffold, device abstractions, mock hardware, config models
-- Stage 2: autofocus core, preprocessing, focus metrics, scan persistence
-- Stage 3: FastAPI REST API, WebSocket status push, background autofocus tasks, Python SDK
+Implemented through Stage 4:
 
-## Quick Start
+- project scaffold and modular package layout
+- device abstraction layer with mock hardware and vendor templates
+- autofocus core with coarse scan and coarse-to-fine scan
+- preprocessing and pluggable focus metrics
+- run artifact persistence
+- FastAPI REST API and WebSocket status broadcast
+- Python SDK for external callers
+- unit and integration tests, including error scenarios
+- architecture, API, and hardware integration documentation
+
+## Installation
 
 ```bash
 python -m pip install -e .[dev]
+```
+
+## Run The Server
+
+```bash
 uvicorn raman_autofocus.main:app --reload
 ```
 
-Server defaults to `http://127.0.0.1:8000`.
+Default address: `http://127.0.0.1:8000`
 
-## Main Endpoints
+## Mock Mode
+
+The default config uses mock devices, so the backend can run without real hardware.
+
+Useful examples:
+
+```bash
+python -m raman_autofocus.examples.mock_bootstrap
+python -m raman_autofocus.examples.mock_autofocus_run
+```
+
+## Main API Surface
 
 - `GET /health`
 - `POST /devices/connect`
@@ -35,19 +59,7 @@ Server defaults to `http://127.0.0.1:8000`.
 - `POST /config`
 - `WS /ws/status`
 
-## Mock Examples
-
-Device bootstrap:
-
-```bash
-python -m raman_autofocus.examples.mock_bootstrap
-```
-
-Autofocus run:
-
-```bash
-python -m raman_autofocus.examples.mock_autofocus_run
-```
+See [API_REFERENCE.md](<c:\XJTU\自动对焦\API_REFERENCE.md:1>) for request/response details.
 
 ## SDK Example
 
@@ -76,8 +88,14 @@ if status["state"] == "completed":
     print(result["best_z"])
 ```
 
-## Test
+## Tests
 
 ```bash
 pytest -q
 ```
+
+## More Docs
+
+- [ARCHITECTURE.md](<c:\XJTU\自动对焦\ARCHITECTURE.md:1>)
+- [API_REFERENCE.md](<c:\XJTU\自动对焦\API_REFERENCE.md:1>)
+- [HARDWARE_INTEGRATION.md](<c:\XJTU\自动对焦\HARDWARE_INTEGRATION.md:1>)

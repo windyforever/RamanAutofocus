@@ -61,17 +61,25 @@ async def get_stage_position(request: Request) -> StagePositionResponse:
 @router.post("/stage/move", response_model=StagePositionResponse)
 async def move_stage(request: Request, payload: StageMoveRequest) -> StagePositionResponse:
     """Move stage to an absolute position."""
-    position = await request.app.state.device_manager.move_stage_absolute(payload.z)
+    try:
+        position = await request.app.state.device_manager.move_stage_absolute(payload.z)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return StagePositionResponse(position=position)
 
 
 @router.post("/raman/acquire", response_model=RamanAcquireResponse)
 async def acquire_raman(request: Request, payload: RamanAcquireRequest) -> RamanAcquireResponse:
     """Acquire one averaged Raman spectrum."""
-    axis, spectrum, z_position = await request.app.state.device_manager.acquire_raman(
-        average_count=payload.average_count,
-        integration_time_ms=payload.integration_time_ms,
-    )
+    try:
+        axis, spectrum, z_position = await request.app.state.device_manager.acquire_raman(
+            average_count=payload.average_count,
+            integration_time_ms=payload.integration_time_ms,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return RamanAcquireResponse(
         axis=axis.tolist(),
         spectrum=spectrum.tolist(),
