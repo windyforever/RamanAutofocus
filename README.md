@@ -134,3 +134,4 @@ python scripts/tango_stage_diagnose.py
 ```
 
 This script does not move the stage. It only resolves the configured or bundled DLL, checks architecture compatibility, and reads the DLL version string.
+If `devices.stage.connection_params.com_name` is configured, it will also try a non-motion controller connection probe.

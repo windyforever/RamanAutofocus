@@ -23,6 +23,7 @@ def main() -> None:
     report = build_tango_diagnostic_report(
         repo_root=repo_root,
         connection_params=connection_params,
+        probe_connection=bool(connection_params.get("com_name")),
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
 

@@ -187,6 +187,7 @@ Expected outcome:
 - the DLL version string is returned
 
 This is a safe first check because it does not send stage motion commands.
+If `com_name` is configured, the diagnostic can also attempt `CreateLSID -> ConnectSimple -> GetStatus/GetPosSingleAxis -> Disconnect` without issuing motion commands.
 
 ## Recommended Integration Workflow
 
