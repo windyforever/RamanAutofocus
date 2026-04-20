@@ -126,3 +126,11 @@ Before first real TANGO bring-up, confirm:
 - `com_name` matches the controller COM port when `interface_type: 1`
 - `axis` matches the physical Z axis, from `1` to `4`
 - software limits are conservative for the first motion test
+
+Minimal DLL preflight:
+
+```bash
+python scripts/tango_stage_diagnose.py
+```
+
+This script does not move the stage. It only resolves the configured or bundled DLL, checks architecture compatibility, and reads the DLL version string.

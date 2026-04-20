@@ -139,6 +139,14 @@ class TangoDllBinding:
         self._check(self._dll.LSX_GetError(c_int(lsid), byref(error)), "LSX_GetError")
         return int(error.value)
 
+    def get_dll_version_string(self, lsid: int = 0) -> str:
+        buffer = create_string_buffer(128)
+        self._check(
+            self._dll.LSX_GetDLLVersionString(c_int(lsid), buffer, c_int(len(buffer))),
+            "LSX_GetDLLVersionString",
+        )
+        return buffer.value.decode("ascii", errors="ignore")
+
     def set_limit(self, lsid: int, axis: int, lower: float, upper: float) -> int:
         return self._check(
             self._dll.LSX_SetLimit(c_int(lsid), c_int(axis), c_double(lower), c_double(upper)),

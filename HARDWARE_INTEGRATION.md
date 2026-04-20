@@ -172,6 +172,22 @@ Before attempting the first live move:
    - read position again
 6. Do not enable homing/calibration until limit-switch behavior is verified on the actual stage.
 
+## Minimal DLL Diagnostic
+
+Before trying a live controller connection, run:
+
+```bash
+python scripts/tango_stage_diagnose.py
+```
+
+Expected outcome:
+
+- the script finds the bundled or configured `Tango_DLL.dll`
+- the DLL loads successfully in the current Python interpreter
+- the DLL version string is returned
+
+This is a safe first check because it does not send stage motion commands.
+
 ## Recommended Integration Workflow
 
 1. Implement the vendor adapter methods in the template files.
