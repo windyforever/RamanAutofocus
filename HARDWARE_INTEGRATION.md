@@ -1,17 +1,17 @@
-# Hardware Integration
+# 硬件接入说明
 
-This project already separates real hardware integration from autofocus business logic. When you provide vendor documentation, the goal is to fill in adapter templates instead of rewriting the core system.
+这个项目从一开始就把“真实硬件接入”和“自动对焦业务逻辑”分开了。这样当你后续补充厂商文档时，目标不是重写整套系统，而是把具体 API 填进适配层模板。
 
-## Where To Integrate
+## 接入位置
 
-### Stage
+### 位移台
 
-Use:
+优先看：
 
 - [stage_template.py](<c:\XJTU\自动对焦\raman_autofocus\devices\hardware\stage_template.py:1>)
 - [interfaces.py](<c:\XJTU\自动对焦\raman_autofocus\devices\interfaces.py:1>)
 
-The real stage adapter must implement:
+真实位移台适配器至少需要实现：
 
 - `connect()`
 - `disconnect()`
@@ -24,14 +24,14 @@ The real stage adapter must implement:
 - `set_limits(lower, upper)`
 - `get_status()`
 
-### Raman Device
+### 拉曼设备
 
-Use:
+优先看：
 
 - [raman_template.py](<c:\XJTU\自动对焦\raman_autofocus\devices\hardware\raman_template.py:1>)
 - [interfaces.py](<c:\XJTU\自动对焦\raman_autofocus\devices\interfaces.py:1>)
 
-The real Raman adapter must implement:
+真实 Raman 适配器至少需要实现：
 
 - `connect()`
 - `disconnect()`
@@ -42,95 +42,107 @@ The real Raman adapter must implement:
 - `stop()`
 - `get_status()`
 
-## How To Map Vendor Documentation
+## 如何把厂商文档映射进项目
 
-### Step 1: Extract the device lifecycle calls
+### 第一步：梳理设备生命周期
 
-From vendor docs, identify:
+从厂商文档中先找出这些调用：
 
-- library initialization
-- device enumeration
-- connection/open handle calls
-- close/dispose calls
-- status query calls
+- 库初始化
+- 设备枚举
+- 连接或打开句柄
+- 关闭或释放资源
+- 状态查询
 
-Map those into `connect`, `disconnect`, and `get_status`.
+把这部分优先映射到：
 
-### Step 2: Extract motion or acquisition primitives
+- `connect`
+- `disconnect`
+- `get_status`
 
-For the stage:
+### 第二步：梳理运动或采集原语
 
-- absolute move command
-- relative move command
-- current position readback
-- busy/ready polling
-- stop command
-- limit configuration support, if any
+位移台侧通常需要找出：
 
-For the Raman device:
+- 绝对运动
+- 相对运动
+- 当前位置读取
+- 忙碌/空闲轮询
+- 停止
+- 限位设置
 
-- integration/exposure configuration
-- acquisition trigger
-- spectrum axis retrieval
-- raw intensity retrieval
-- acquisition averaging support, if vendor provides it
+拉曼设备侧通常需要找出：
 
-### Step 3: Normalize outputs
+- 曝光或积分时间设置
+- 采集触发
+- 光谱坐标轴获取
+- 强度数组获取
+- 多次平均采集
 
-The rest of the system expects:
+### 第三步：统一输出格式
 
-- stage positions as `float`
-- spectral axis as `numpy.ndarray`
-- spectral intensity as `numpy.ndarray`
-- device status as plain dictionaries
+系统其他部分默认期望的数据形式是：
 
-Do conversion inside the adapter so the rest of the app stays vendor-neutral.
+- 位移台位置：`float`
+- 光谱坐标轴：`numpy.ndarray`
+- 光谱强度：`numpy.ndarray`
+- 设备状态：普通 `dict`
 
-### Step 4: Keep safety checks in both places
+这些格式转换应放在适配层内部完成，不要把厂商特定数据结构泄漏到上层。
 
-Even if the real stage has hardware limits, keep software limit checks active in config and service layers. That gives:
+### 第四步：保留双重安全边界
 
-- early rejection in API calls
-- safer mock/real parity
-- clearer logs during failures
+即使真实位移台已经有硬件限位，也建议继续保留软件限位检查。这样有几个好处：
 
-### Step 5: Preserve async-friendly boundaries
+- API 层可以更早拒绝危险请求
+- mock 和真机模式行为更接近
+- 故障日志更容易理解
 
-If a vendor library is synchronous or blocking:
+### 第五步：保持异步边界稳定
 
-- keep the adapter API `async`
-- wrap blocking calls using thread offloading when needed
-- do not move blocking vendor logic into FastAPI routes
+如果厂商 DLL 或 SDK 是同步阻塞式：
 
-## Current TANGO Mapping
+- 对外接口仍然保持 `async`
+- 需要时用线程卸载包装阻塞调用
+- 不要把阻塞式硬件调用直接塞进 FastAPI 路由
 
-Based on `TANGO_DLL_Documentation_EN_171019.pdf`, the current stage adapter mapping is:
+## 当前 TANGO 位移台映射
 
-- `connect()` -> `LSX_CreateLSID`, `LSX_ConnectSimple`
-- `disconnect()` -> `LSX_Disconnect`, `LSX_FreeLSID`
+基于 `TANGO_DLL_Documentation_EN_171019.pdf`，当前位移台适配层已经完成的函数映射如下：
+
+- `connect()` -> `LSX_CreateLSID`、`LSX_ConnectSimple`
+- `disconnect()` -> `LSX_Disconnect`、`LSX_FreeLSID`
 - `get_position()` -> `LSX_GetPosSingleAxis`
 - `move_absolute(z)` -> `LSX_MoveAbsSingleAxis`
 - `move_relative(dz)` -> `LSX_MoveRelSingleAxis`
 - `stop()` -> `LSX_StopAxes`
 - `is_busy()` -> `LSX_GetStatusAxis`
-- `set_limits(lower, upper)` -> `LSX_SetLimit`, `LSX_SetLimitControl`
-- `get_status()` -> `LSX_GetStatus`, `LSX_GetStatusAxis`, `LSX_GetError`
+- `set_limits(lower, upper)` -> `LSX_SetLimit`、`LSX_SetLimitControl`
+- `get_status()` -> `LSX_GetStatus`、`LSX_GetStatusAxis`、`LSX_GetError`
 
-Not mapped yet because hardware details still need confirmation:
+### 还未最终确认的部分
 
-- `home()` / calibration strategy
-  - likely `LSX_Calibrate` or `LSX_CalibrateEx`
-  - requires confirmation of limit-switch wiring and safe homing behavior
-- advanced controller configuration
-  - `SetPitch`, `SetGear`, `SetDimensions`, `SetActiveAxes`, `SetAxisDirection`
-- switch polarity and switch activation setup
-  - `SetSwitchActive`, `SetSwitchPolarity`
+- `home()` / `calibration`
+  - 大概率需要 `LSX_Calibrate` 或 `LSX_CalibrateEx`
+  - 但必须先确认限位开关接线、方向和安全 homing 策略
+- 高级控制器参数
+  - 例如 `SetPitch`、`SetGear`、`SetDimensions`、`SetActiveAxes`、`SetAxisDirection`
+- 开关极性和开关激活逻辑
+  - 例如 `SetSwitchActive`、`SetSwitchPolarity`
 
-For the first real hardware bring-up, we should start with `connect`, `get_position`, `move_absolute`, `stop`, and `set_limits`, then only add calibration once the stage wiring and reference-switch behavior are confirmed.
+现阶段建议先完成：
 
-## Recommended TANGO Config Shape
+- `connect`
+- `get_position`
+- `move_absolute`
+- `stop`
+- `set_limits`
 
-The stage config now supports a structured TANGO section under `devices.stage.connection_params`:
+等确认机械行为安全后，再补 `home()` 和校准策略。
+
+## 当前 TANGO 配置结构
+
+位移台配置已经支持结构化的 TANGO 参数，位置在 `devices.stage.connection_params`：
 
 ```yaml
 devices:
@@ -146,66 +158,82 @@ devices:
       move_timeout_ms: 10000
 ```
 
-Meaning of the fields:
+字段含义：
 
-- `dll_path`: path to `Tango_DLL.dll`
-- `interface_type`: use `1` for explicit COM-port connection
-- `com_name`: serial port such as `COM5`
-- `baud_rate`: controller baud rate, usually `57600` for RS232 workflows in the vendor docs
-- `axis`: which controller axis maps to autofocus Z, from `1` to `4`
-- `show_protocol`: whether to show the vendor protocol/debug window
-- `move_timeout_ms`: timeout passed to `WaitForAxisStop`
+- `dll_path`：`Tango_DLL.dll` 路径
+- `interface_type`：`1` 表示显式串口连接
+- `com_name`：串口号，例如 `COM5`
+- `baud_rate`：控制器波特率，文档常见为 `57600`
+- `axis`：自动对焦对应的控制器轴号，范围 `1..4`
+- `show_protocol`：是否显示厂商协议或调试窗口
+- `move_timeout_ms`：等待轴停止的超时时间
 
-## First Bring-Up Checklist
+## 首次真机联调建议清单
 
-Before attempting the first live move:
+第一次尝试真机时，建议严格按下面顺序来：
 
-1. Confirm the configured `dll_path` exists on the target Windows machine.
-2. Confirm the controller is reachable on the configured `com_name`, or switch to the vendor-supported auto-connect mode only if you know that is safe for your setup.
-3. Confirm `axis` really maps to autofocus Z.
-4. Set narrow software limits for the first session.
-5. Test in this order:
-   - connect
-   - read current position
-   - perform a very small relative move
-   - stop
-   - read position again
-6. Do not enable homing/calibration until limit-switch behavior is verified on the actual stage.
+1. 确认配置里的 `dll_path` 在目标 Windows 机器上真实存在
+2. 确认控制器确实连接在配置的 `com_name`
+3. 确认 `axis` 对应的就是 Z 轴
+4. 首次联调时设置很窄的软件限位
+5. 测试顺序建议为：
+   - 连接
+   - 读取当前位置
+   - 执行一个极小的相对运动
+   - 停止
+   - 再次读取位置
+6. 在没有确认限位开关行为之前，不要贸然启用 homing / calibration
 
-## Minimal DLL Diagnostic
+## 最小 DLL 诊断
 
-Before trying a live controller connection, run:
+在尝试连真机前，先运行：
 
 ```bash
 python scripts/tango_stage_diagnose.py
 ```
 
-Expected outcome:
+预期结果：
 
-- the script finds the bundled or configured `Tango_DLL.dll`
-- the DLL loads successfully in the current Python interpreter
-- the DLL version string is returned
+- 脚本能找到项目内或配置中指定的 `Tango_DLL.dll`
+- 当前 Python 位数与 DLL 位数匹配
+- DLL 能被成功加载
+- 能读取到 DLL 版本字符串
 
-This is a safe first check because it does not send stage motion commands.
-If `com_name` is configured, the diagnostic can also attempt `CreateLSID -> ConnectSimple -> GetStatus/GetPosSingleAxis -> Disconnect` without issuing motion commands.
+这是一个安全的第一步，因为它默认不会发送运动命令。
 
-## Recommended Integration Workflow
+如果配置了 `com_name`，脚本还可以进一步尝试：
 
-1. Implement the vendor adapter methods in the template files.
-2. Add a small adapter-specific test using vendor stubs or a simulator if available.
-3. Switch config from `mock: true` to `mock: false`.
-4. Verify `POST /devices/connect`, `GET /devices/status`, `GET /stage/position`, and `POST /raman/acquire`.
-5. Run a narrow autofocus scan before attempting larger ranges.
+- `CreateLSID`
+- `ConnectSimple`
+- `GetStatus`
+- `GetPosSingleAxis`
+- `Disconnect`
 
-## What To Provide Next
+也就是“只连接不运动”的控制器诊断。
 
-To finish real hardware integration cleanly, provide:
+## 推荐接入流程
 
-- stage API docs path or command reference
-- Raman device API docs path or SDK examples
-- connection parameters required by each device
-- expected spectrum format
-- target Raman peak windows for scoring
-- any mechanical safety constraints for Z travel
+建议按下面顺序推进真实硬件接入：
 
-Once those are available, the next implementation step is to replace the `NotImplementedError` sections in the hardware templates and add vendor-specific tests.
+1. 先把模板文件里的厂商调用补全
+2. 如果厂商提供模拟器或 stub，先补一份适配层测试
+3. 把配置从 `mock: true` 切换到 `mock: false`
+4. 先验证：
+   - `POST /devices/connect`
+   - `GET /devices/status`
+   - `GET /stage/position`
+   - `POST /raman/acquire`
+5. 用非常小的扫描范围试跑一次 autofocus
+
+## 后续还需要你提供什么
+
+为了把真实硬件接入彻底做完，后续最好补充这些信息：
+
+- 位移台 API 文档路径或命令参考
+- Raman 设备 API 文档路径或 SDK 示例
+- 两个设备各自的连接参数要求
+- 实际光谱数据格式
+- 目标拉曼峰窗口
+- Z 轴机械安全约束
+
+等这些信息补齐后，下一步就是把硬件模板里的 `NotImplementedError` 或占位逻辑替换为真实厂商调用，并补上对应的厂商适配测试。

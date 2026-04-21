@@ -1,14 +1,14 @@
-# API Reference
+# 接口参考
 
-Base URL: `http://127.0.0.1:8000`
+基础地址：`http://127.0.0.1:8000`
 
 ## REST API
 
 ### `GET /health`
 
-Returns service health.
+返回服务健康状态。
 
-Response:
+响应示例：
 
 ```json
 {"status": "ok"}
@@ -16,21 +16,32 @@ Response:
 
 ### `POST /devices/connect`
 
-Connects the stage and Raman device.
+连接位移台和拉曼设备。
+
+说明：
+
+- 在 mock 模式下，会连接模拟设备
+- 在真实硬件模式下，会尝试连接厂商适配器
 
 ### `POST /devices/disconnect`
 
-Disconnects the stage and Raman device.
+断开位移台和拉曼设备连接。
 
 ### `GET /devices/status`
 
-Returns current device state snapshots.
+返回当前设备状态快照。
+
+通常会包含：
+
+- 位移台连接状态
+- Raman 设备连接状态
+- 当前运行模式是 mock 还是真机
 
 ### `GET /stage/position`
 
-Returns current Z position.
+返回当前 Z 轴位置。
 
-Response:
+响应示例：
 
 ```json
 {"position": 0.0}
@@ -38,24 +49,24 @@ Response:
 
 ### `POST /stage/move`
 
-Moves to an absolute Z position.
+将位移台移动到指定绝对 Z 位置。
 
-Request:
+请求示例：
 
 ```json
 {"z": 1.25}
 ```
 
-Error semantics:
+错误语义：
 
-- `400`: requested Z is outside software limits
-- `503`: stage is disconnected or unavailable
+- `400`：请求的 Z 超出软件限位
+- `503`：位移台未连接或不可用
 
 ### `POST /raman/acquire`
 
-Acquires one averaged Raman spectrum at the current Z.
+在当前 Z 位置采集一次平均后的 Raman 光谱。
 
-Request:
+请求示例：
 
 ```json
 {
@@ -64,21 +75,21 @@ Request:
 }
 ```
 
-Response fields:
+响应字段：
 
-- `axis`: spectral axis list
-- `spectrum`: intensity list
-- `z_position`: acquisition Z position
+- `axis`：光谱坐标轴数组
+- `spectrum`：强度数组
+- `z_position`：采集时的 Z 位置
 
-Error semantics:
+错误语义：
 
-- `503`: Raman device is disconnected or unavailable
+- `503`：Raman 设备未连接或不可用
 
 ### `POST /autofocus/start`
 
-Starts a background autofocus task.
+启动后台自动对焦任务。
 
-Minimal request:
+最小请求示例：
 
 ```json
 {
@@ -99,7 +110,7 @@ Minimal request:
 }
 ```
 
-Response:
+响应示例：
 
 ```json
 {
@@ -109,18 +120,28 @@ Response:
 }
 ```
 
+说明：
+
+- 当前支持 `coarse_scan` 和 `coarse_to_fine`
+- 任务以后台方式运行，适合前端轮询状态或通过 WebSocket 订阅进度
+
 ### `POST /autofocus/stop`
 
-Requests cooperative stop for the current autofocus task.
+请求协作式停止当前自动对焦任务。
+
+说明：
+
+- 这不是强制杀线程
+- 服务会在安全检查点停止任务，并尽量保留已有结果
 
 ### `GET /autofocus/status`
 
-Returns task state.
+返回当前自动对焦任务状态。
 
-Response fields:
+响应字段：
 
 - `task_id`
-- `state`: `idle | running | completed | failed | stopped`
+- `state`：`idle | running | completed | failed | stopped`
 - `run_id`
 - `latest_event`
 - `progress`
@@ -128,25 +149,30 @@ Response fields:
 
 ### `GET /autofocus/result`
 
-Returns the latest completed or terminal autofocus result.
+返回最近一次已完成或已终止的自动对焦结果。
 
-Error semantics:
+错误语义：
 
-- `404`: no autofocus result exists yet
+- `404`：当前还没有可返回的自动对焦结果
 
 ### `GET /autofocus/history`
 
-Returns recent autofocus results kept in memory.
+返回内存中保留的近期自动对焦结果历史。
+
+说明：
+
+- 当前历史记录主要保存在进程内存中
+- 后续可扩展为文件索引、数据库或其他持久化方式
 
 ### `GET /config`
 
-Returns the runtime config object.
+返回当前运行时配置对象。
 
 ### `POST /config`
 
-Applies a partial runtime config patch.
+应用一份局部运行时配置补丁。
 
-Example:
+请求示例：
 
 ```json
 {
@@ -159,13 +185,18 @@ Example:
 }
 ```
 
+说明：
+
+- 这是局部覆盖，不要求一次提交完整配置
+- 更适合前端界面或主控软件动态调整参数
+
 ## WebSocket
 
 ### `WS /ws/status`
 
-Pushes runtime status messages. Connect once and keep the socket open while a task runs.
+推送运行时状态消息。建议客户端在任务执行期间保持连接。
 
-Current event names:
+当前事件名称包括：
 
 - `autofocus.started`
 - `autofocus.progress`
@@ -173,7 +204,7 @@ Current event names:
 - `autofocus.failed`
 - `autofocus.stopped`
 
-Example progress payload:
+进度事件示例：
 
 ```json
 {
@@ -186,11 +217,20 @@ Example progress payload:
 }
 ```
 
+前端可以据此实时显示：
+
+- 当前 Z 位置
+- 已完成采样点数
+- 当前评价值
+- 当前最佳值
+- 粗扫 / 精扫阶段
+- 任务结束或失败状态
+
 ## Python SDK
 
-Main entrypoint: `raman_autofocus.sdk.client.RamanAutofocusClient`
+主入口：`raman_autofocus.sdk.client.RamanAutofocusClient`
 
-Example:
+使用示例：
 
 ```python
 from raman_autofocus.sdk.client import RamanAutofocusClient
@@ -217,3 +257,20 @@ status = client.get_autofocus_status()
 if status["state"] == "completed":
     result = client.get_autofocus_result()
 ```
+
+## 对接建议
+
+如果要接前端界面：
+
+- 使用 REST 发送控制命令
+- 使用 WebSocket 订阅进度和事件
+
+如果要接其他 Python 软件：
+
+- 优先直接使用 SDK
+- 或者直接调用 REST API，便于跨进程和跨语言集成
+
+如果要接主控软件：
+
+- 建议把自动对焦作为独立后端服务
+- 主控程序只负责下发任务、监听状态、读取结果
